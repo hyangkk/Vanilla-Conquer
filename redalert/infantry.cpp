@@ -2478,9 +2478,7 @@ TARGET InfantryClass::Greatest_Threat(ThreatType threat) const
     **	Special hack to make Tanya not auto-fire if controlled by a
     **	human player.
     */
-    if (*this == INFANTRY_TANYA && House->IsHuman) {
-        return (TARGET_NONE);
-    }
+    // Custom build: the player's Tanya auto-attacks like every other unit.
 
     if (Class->PrimaryWeapon != NULL) {
         threat = threat | Class->PrimaryWeapon->Allowed_Threats();
@@ -2500,14 +2498,12 @@ TARGET InfantryClass::Greatest_Threat(ThreatType threat) const
     /*
     **	Human controlled infantry don't automatically fire upon buildings.
     */
-    if (Is_Weapon_Equipped() && House->IsHuman) {
-        threat = threat & ~THREAT_BUILDINGS;
-    }
+    // Custom build: the player's infantry auto-attack enemy structures too.
 
     /*
     **	If this is a bomber type, then allow buildings to be considered a threat.
     */
-    if (Class->IsBomber && !House->IsHuman) {
+    if (Class->IsBomber) { // Custom build: the player's bombers (Tanya) also go for structures
         threat = threat | THREAT_BUILDINGS;
     }
 

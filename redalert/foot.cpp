@@ -632,8 +632,8 @@ int FootClass::Mission_Guard(void)
         **	If this is a bomber type infantry and the current target is a building, then go into
         **	sabotage mode if not already.
         */
-        if (!House->IsHuman && Is_Target_Building(TarCom) && ((InfantryClass*)this)->Class->IsBomber
-            && Mission != MISSION_SABOTAGE) {
+        if (Is_Target_Building(TarCom) && ((InfantryClass*)this)->Class->IsBomber
+            && Mission != MISSION_SABOTAGE) { // Custom build: the player's Tanya too
             Assign_Mission(MISSION_SABOTAGE);
         }
 
@@ -1044,7 +1044,7 @@ int FootClass::Mission_Guard_Area(void)
     **	If this is a bomber type infantry and the current target is a building, then go into
     **	sabotage mode if not already.
     */
-    if (!House->IsHuman && What_Am_I() == RTTI_INFANTRY && Is_Target_Building(TarCom)
+    if (What_Am_I() == RTTI_INFANTRY && Is_Target_Building(TarCom) // Custom build: the player's Tanya too
         && ((InfantryClass*)this)->Class->IsBomber && Mission != MISSION_SABOTAGE) {
         Assign_Mission(MISSION_SABOTAGE);
         return (1);
@@ -2027,9 +2027,7 @@ TARGET FootClass::Greatest_Threat(ThreatType method) const
     /*
     **	If this object can cloak, then it won't select a target automatically.
     */
-    if (House->IsHuman && IsCloakable && Mission == MISSION_GUARD) {
-        return (TARGET_NONE);
-    }
+    // Custom build: the player's cloaking units (submarines etc.) auto-attack too.
 
     if (!(method
           & (THREAT_INFANTRY | THREAT_VEHICLES | THREAT_BUILDINGS | THREAT_TIBERIUM | THREAT_BOATS | THREAT_CIVILIANS
