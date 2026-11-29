@@ -4350,6 +4350,14 @@ FireErrorType UnitClass::Can_Fire(TARGET target, int which) const
         WeaponTypeClass const* weapon = (which == 0) ? Class->PrimaryWeapon : Class->SecondaryWeapon;
 
         /*
+        **	Custom build: the human player's Tesla tank throws its bolt in any direction, so it fires
+        **	while driving like a turreted tank: no moving, rotating or facing restrictions.
+        */
+        if (*this == UNIT_TESLATANK && House->IsHuman) {
+            return (fire);
+        }
+
+        /*
         **	If this unit cannot fire while moving, then bail.
         */
         if ((Class->IsNoFireWhileMoving /*!Class->IsTurretEquipped || Class->IsLockTurret*/) && Target_Legal(NavCom)) {

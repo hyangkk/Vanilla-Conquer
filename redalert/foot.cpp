@@ -508,6 +508,16 @@ int FootClass::Mission_Move(void)
         && (!Team.Is_Valid() || !Team->Class->IsSuicide)) {
         Target_Something_Nearby(THREAT_RANGE);
     }
+
+    /*
+    **	Custom build: the human player's Tesla tanks shoot at enemies in reach while driving (they
+    **	fire on the move like a turreted tank). Only the target changes; NavCom keeps them driving.
+    **	An existing target that has fallen out of reach is swapped for one in reach.
+    */
+    if (What_Am_I() == RTTI_UNIT && *(UnitClass*)this == UNIT_TESLATANK && House->IsHuman
+        && Target_Legal(NavCom)) {
+        Target_Something_Nearby(THREAT_RANGE);
+    }
     return (MissionControl[Mission].Normal_Delay() + Random_Pick(0, 2));
 }
 
