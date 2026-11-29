@@ -201,9 +201,11 @@ void FactoryClass::AI(void)
         /*
         **	Custom build: factories of the smart campaign AI (enemy computer houses) produce about four
         **	times as fast: every production tick advances four steps and charges for each, so an order
-        **	finishes in ~1/4 of the frames (14 instead of 54 ticks) for the same total cost.
+        **	finishes in ~1/4 of the frames (14 instead of 54 ticks) for the same total cost. Money it has
+        **	piled up speeds it further (one more step per 3000 credits, up to eight), so income turns
+        **	into an army instead of sitting in the bank.
         */
-        int steps = Ra4x_Smart_AI(House) ? 4 : 1;
+        int steps = Ra4x_Smart_AI(House) ? 4 + min(4, House->Available_Money() / 3000) : 1;
         bool tick = !Has_Completed() && Graphic_Logic();
         for (int index = 0; index < steps && tick; index++) {
             if (index > 0) {

@@ -132,6 +132,7 @@
 
 #include "function.h"
 #include "campaigntech.h"
+bool Ra4x_Smart_AI(const HouseClass* house); // house.cpp (custom build smart campaign AI)
 
 /*
 **	Custom build: the human player's Tesla tanks are mobile Tesla coils (same weapon and range as
@@ -7130,7 +7131,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
          **	build time will range from double normal time at the slowest to
          **	just normal time at the fastest.
          */
-        if (!hptr->IsHuman && Rule.Diff[hptr->Difficulty].IsBuildSlowdown) {
+        if (!hptr->IsHuman && Rule.Diff[hptr->Difficulty].IsBuildSlowdown && !Ra4x_Smart_AI(hptr)) {
             time = time * Inverse(fixed(hptr->IQ + Rule.MaxIQ, Rule.MaxIQ * 2));
         }
 

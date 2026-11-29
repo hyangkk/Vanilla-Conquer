@@ -1214,10 +1214,19 @@ static void Ra4x_Unstick_Production(HouseClass* house)
 **	Smart AI economy first: money kept back from army production (team fillers and extras) while the
 **	house lacks a refinery (and could build one) or has fewer harvesters than refineries.
 */
+static long Ra4x_Expansion_Wanted[HOUSE_COUNT]; // until this frame the house saves up for an expansion MCV
+
 static int Ra4x_Army_Reserve(HouseClass* house, int harvesters)
 {
     if (!Ra4x_Smart_AI(house)) {
         return 0;
+    }
+    long& wanted = Ra4x_Expansion_Wanted[house->Class->House];
+    if (wanted > Frame + TICKS_PER_MINUTE) {
+        wanted = 0; // stale (a new game or a load)
+    }
+    if (wanted > Frame) {
+        return UnitTypeClass::As_Reference(UNIT_MCV).Cost_Of() + 100;
     }
     int refineries = Ra4x_Placed(house, STRUCT_REFINERY);
     if (refineries == 0 && house->Get_Quantity(STRUCT_CONST) > 0 && !house->IsTiberiumShort) {
@@ -1233,8 +1242,35 @@ static int Ra4x_Army_Reserve(HouseClass* house, int harvesters)
 /*
 **	Gathered-force attack for the smart AI: count the idle, armed, factory-built (PurchasePrice > 0)
 **	combat objects that are not in a scripted team. Units the mission placed (guards, ambushes) have
-**	PurchasePrice 0 and are never touched. Once enough are gathered they all go hunting together.
+**	PurchasePrice 0 and are never touched. Once enough are gathered they first assemble at a staging
+**	point in front of the enemy base and then all go hunting together, so the wave hits as one fist
+**	instead of a trickle. The gathering state is a static table (never saved): after a load the units
+**	simply finish their move, turn idle and are gathered again.
 */
+struct Ra4xGather
+{
+    long Start;         // frame the gathering began (0 = no gathering)
+    long Deadline;      // frame by which the wave attacks even if not everyone arrived
+    CELL Stage;         // staging cell
+    int Count;          // members
+    FootClass* Member[96];
+};
+static Ra4xGather Ra4x_Gathering[HOUSE_COUNT];
+
+static bool Ra4x_Gathered(HouseClass const* house, FootClass const* f)
+{
+    Ra4xGather const& g = Ra4x_Gathering[house->Class->House];
+    if (g.Start == 0 || Frame < g.Start) {
+        return false;
+    }
+    for (int i = 0; i < g.Count; i++) {
+        if (g.Member[i] == f) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool Ra4x_Idle_Attacker(HouseClass const* house, FootClass const* f)
 {
     if (f == NULL || !f->IsActive || f->IsInLimbo || f->House != house || f->Strength <= 0 || f->PurchasePrice == 0
@@ -1248,52 +1284,298 @@ static bool Ra4x_Idle_Attacker(HouseClass const* house, FootClass const* f)
         }
     }
     MissionType m = f->Get_Mission();
-    return m == MISSION_GUARD || m == MISSION_GUARD_AREA || m == MISSION_STOP || m == MISSION_NONE;
+    if (!(m == MISSION_GUARD || m == MISSION_GUARD_AREA || m == MISSION_STOP || m == MISSION_NONE)) {
+        return false;
+    }
+    return !Ra4x_Gathered(house, f);
 }
 
-int Ra4x_AI_Waves[HOUSE_COUNT]; // attack waves launched (statistics for the verification probe)
+/*
+**	Smart AI army census: armed combat vehicles (no harvester, MCV or mine layer) and armed infantry.
+*/
+static void Ra4x_Army_Count(HouseClass const* house, int& vehicles, int& infantry)
+{
+    vehicles = infantry = 0;
+    for (int i = 0; i < Units.Count(); i++) {
+        UnitClass const* u = Units.Ptr(i);
+        if (u != NULL && u->IsActive && !u->IsInLimbo && u->House == house && u->Is_Weapon_Equipped()
+            && !u->Class->IsToHarvest && *u != UNIT_MCV && *u != UNIT_MINELAYER) {
+            vehicles++;
+        }
+    }
+    for (int i = 0; i < Infantry.Count(); i++) {
+        InfantryClass const* n = Infantry.Ptr(i);
+        if (n != NULL && n->IsActive && !n->IsInLimbo && n->House == house && n->Is_Weapon_Equipped()) {
+            infantry++;
+        }
+    }
+}
+
+/*
+**	Smart AI spending order: while its tank army is still small for the time in the mission (fewer than
+**	8 tanks plus one per minute, at most 40) and it is short of money, it holds back structures that do
+**	not feed the economy or the army (defenses, kennels, helipads, ...) so the money goes into tanks.
+**	Construction yards, power, refineries, silos, factories and tech buildings are never held back.
+*/
+static bool Ra4x_Tanks_First(HouseClass const* house, StructType type)
+{
+    if (!Ra4x_Smart_AI(house) || const_cast<HouseClass*>(house)->Get_Quantity(STRUCT_WEAP) == 0 || house->Available_Money() >= 1500) {
+        return false;
+    }
+    switch (type) {
+    case STRUCT_CONST:
+    case STRUCT_POWER:
+    case STRUCT_ADVANCED_POWER:
+    case STRUCT_REFINERY:
+    case STRUCT_STORAGE:
+    case STRUCT_WEAP:
+    case STRUCT_BARRACKS:
+    case STRUCT_TENT:
+    case STRUCT_RADAR:
+    case STRUCT_SOVIET_TECH:
+    case STRUCT_ADVANCED_TECH:
+        return false;
+    default:
+        break;
+    }
+    int vehicles = 0;
+    for (int i = 0; i < Units.Count(); i++) {
+        UnitClass const* u = Units.Ptr(i);
+        if (u != NULL && u->IsActive && !u->IsInLimbo && u->House == house && u->Is_Weapon_Equipped()
+            && !u->Class->IsToHarvest) {
+            vehicles++;
+        }
+    }
+    return vehicles < min(40, 8 + (int)(Frame / TICKS_PER_MINUTE));
+}
+
+/*
+**	How much the smart AI wants each combat vehicle in its extra production: main battle tanks first,
+**	then fast and long-range support. Suicide and special vehicles are never picked as extras.
+*/
+static int Ra4x_Vehicle_Weight(UnitTypeClass const* type)
+{
+    switch (type->Type) {
+    case UNIT_MTANK:
+        return 45;
+    case UNIT_HTANK:
+        return 40;
+    case UNIT_MTANK2:
+        return 35;
+    case UNIT_TESLATANK:
+        return 35;
+    case UNIT_LTANK:
+        return 20;
+    case UNIT_CHRONOTANK:
+        return 15;
+    case UNIT_V2_LAUNCHER:
+        return 12;
+    case UNIT_ARTY:
+        return 10;
+    case UNIT_APC:
+    case UNIT_JEEP:
+        return 6;
+    case UNIT_MAD:
+    case UNIT_DEMOTRUCK:
+    case UNIT_MINELAYER:
+    case UNIT_MCV:
+        return 0;
+    default:
+        return 5;
+    }
+}
+
+/*
+**	The house the smart AI attacks: its chosen enemy when that is still hostile, else the player.
+*/
+static HouseClass* Ra4x_Attack_House(HouseClass const* house)
+{
+    if (house->Enemy != HOUSE_NONE) {
+        HouseClass* e = HouseClass::As_Pointer(house->Enemy);
+        if (e != NULL && e->IsActive && !e->IsDefeated && !house->Is_Ally(e)
+            && e->CurBuildings + e->CurUnits + e->CurInfantry > 0) {
+            return e;
+        }
+    }
+    if (PlayerPtr != NULL && !house->Is_Ally(PlayerPtr)) {
+        return PlayerPtr;
+    }
+    return NULL;
+}
+
+static void Ra4x_Hunt(FootClass* f)
+{
+    f->Assign_Target(TARGET_NONE);
+    f->Assign_Destination(TARGET_NONE);
+    f->Assign_Mission(MISSION_HUNT);
+}
+
+int Ra4x_AI_Waves[HOUSE_COUNT];   // attack waves launched (statistics for the verification probe)
+int Ra4x_AI_Staged[HOUSE_COUNT];  // waves that assembled at a staging point first (statistics)
+static long Ra4x_Last_Wave[HOUSE_COUNT];
 
 static int Ra4x_Smart_Attack(HouseClass* house, bool& launched)
 {
     launched = false;
-    int idle = 0;
-    for (int i = 0; i < Units.Count(); i++) {
-        idle += Ra4x_Idle_Attacker(house, Units.Ptr(i)) ? 1 : 0;
+    HousesType id = house->Class->House;
+    Ra4xGather& g = Ra4x_Gathering[id];
+    if (g.Start != 0 && (Frame < g.Start || Frame > g.Deadline + TICKS_PER_MINUTE * 5)) {
+        g.Start = 0; // stale (a new game or a load)
+        g.Count = 0;
     }
-    for (int i = 0; i < Infantry.Count(); i++) {
-        idle += Ra4x_Idle_Attacker(house, Infantry.Ptr(i)) ? 1 : 0;
-    }
-    for (int i = 0; i < Vessels.Count(); i++) {
-        idle += Ra4x_Idle_Attacker(house, Vessels.Ptr(i)) ? 1 : 0;
+    if (Frame < Ra4x_Last_Wave[id]) {
+        Ra4x_Last_Wave[id] = 0;
     }
 
     /*
-    **	The wave grows with time: 3 objects early on, up to 10 later in the mission. Custom build: waves
-    **	come several times as often as before (smaller gathering threshold, shorter pauses).
+    **	A wave is assembling: attack once most of it stands at the staging point (or time is up).
     */
-    int wave = min(10, 3 + (int)(Frame / (TICKS_PER_MINUTE * 3)));
-    if (idle < wave) {
+    if (g.Start != 0) {
+        int alive = 0;
+        int arrived = 0;
+        for (int i = 0; i < g.Count; i++) {
+            FootClass* f = g.Member[i];
+            if (f != NULL && f->IsActive && !f->IsInLimbo && f->House == house && f->Strength > 0) {
+                alive++;
+                if (Ra4x_Cell_Distance(Coord_Cell(f->Center_Coord()), g.Stage) <= 5) {
+                    arrived++;
+                }
+            } else {
+                g.Member[i] = NULL;
+            }
+        }
+        if (alive > 0 && arrived * 10 < alive * 7 && Frame < g.Deadline) {
+            return (TICKS_PER_SECOND * 2);
+        }
+        for (int i = 0; i < g.Count; i++) {
+            FootClass* f = g.Member[i];
+            if (f != NULL && f->IsActive && !f->IsInLimbo && f->House == house) {
+                Ra4x_Hunt(f);
+            }
+        }
+        for (int i = 0; i < Aircraft.Count(); i++) {
+            AircraftClass* a = Aircraft.Ptr(i);
+            if (a != NULL && a->IsActive && !a->IsInLimbo && a->House == house && a->PurchasePrice > 0
+                && !a->Team.Is_Valid() && a->Is_Weapon_Equipped() && a->Get_Mission() != MISSION_HUNT) {
+                a->Assign_Mission(MISSION_HUNT);
+            }
+        }
+        g.Start = 0;
+        g.Count = 0;
+        Ra4x_AI_Waves[id]++;
+        Ra4x_AI_Staged[id]++;
+        Ra4x_Last_Wave[id] = Frame;
+        launched = true;
         return (Random_Pick(TICKS_PER_SECOND * 5, TICKS_PER_SECOND * 10));
     }
 
+    int idle = 0;
+    int idle_ground = 0;
+    long cx = 0;
+    long cy = 0;
     for (int i = 0; i < Units.Count(); i++) {
         UnitClass* u = Units.Ptr(i);
         if (Ra4x_Idle_Attacker(house, u)) {
-            u->Assign_Mission(MISSION_HUNT);
+            idle += 2; // a combat vehicle counts double in the wave size
+            idle_ground++;
+            cx += Cell_X(Coord_Cell(u->Center_Coord()));
+            cy += Cell_Y(Coord_Cell(u->Center_Coord()));
         }
     }
     for (int i = 0; i < Infantry.Count(); i++) {
         InfantryClass* n = Infantry.Ptr(i);
         if (Ra4x_Idle_Attacker(house, n)) {
-            n->Assign_Mission(MISSION_HUNT);
+            idle++;
+            idle_ground++;
+            cx += Cell_X(Coord_Cell(n->Center_Coord()));
+            cy += Cell_Y(Coord_Cell(n->Center_Coord()));
         }
     }
+    int idle_ships = 0;
     for (int i = 0; i < Vessels.Count(); i++) {
-        VesselClass* v = Vessels.Ptr(i);
-        if (Ra4x_Idle_Attacker(house, v)) {
-            v->Assign_Mission(MISSION_HUNT);
+        idle_ships += Ra4x_Idle_Attacker(house, Vessels.Ptr(i)) ? 1 : 0;
+    }
+    idle += idle_ships * 2;
+
+    /*
+    **	The wave grows with time: 6 points early on (a vehicle is 2, a soldier 1), one more per minute up
+    **	to 30. A house that has waited two minutes attacks with whatever it has (at least 6 points).
+    */
+    int wave = min(30, 6 + (int)(Frame / TICKS_PER_MINUTE));
+    bool overdue = Frame - Ra4x_Last_Wave[id] > TICKS_PER_MINUTE * 2 && idle >= 6;
+    if (idle < wave && !overdue) {
+        return (Random_Pick(TICKS_PER_SECOND * 4, TICKS_PER_SECOND * 8));
+    }
+
+    /*
+    **	Pick the staging point: on the line from the army to the nearest enemy structure (else unit),
+    **	about 10 cells short of it, on ground the army can stand on.
+    */
+    CELL stage = 0;
+    HouseClass* enemy = Ra4x_Attack_House(house);
+    if (enemy != NULL && idle_ground > 0) {
+        CELL center = XY_Cell(cx / idle_ground, cy / idle_ground);
+        CELL target = 0;
+        int best = 0x7FFF;
+        for (int i = 0; i < Buildings.Count(); i++) {
+            BuildingClass const* b = Buildings.Ptr(i);
+            if (b != NULL && b->IsActive && !b->IsInLimbo && b->Owner() == enemy->Class->House && b->Strength > 0) {
+                CELL c = Coord_Cell(b->Center_Coord());
+                int d = Ra4x_Cell_Distance(c, center);
+                if (d < best) {
+                    best = d;
+                    target = c;
+                }
+            }
+        }
+        for (int k = 0; k < 2 && target == 0; k++) {
+            int count = k == 0 ? Units.Count() : Infantry.Count();
+            for (int i = 0; i < count; i++) {
+                FootClass const* f = k == 0 ? (FootClass const*)Units.Ptr(i) : (FootClass const*)Infantry.Ptr(i);
+                if (f != NULL && f->IsActive && !f->IsInLimbo && f->Owner() == enemy->Class->House && f->Strength > 0) {
+                    CELL c = Coord_Cell(f->Center_Coord());
+                    int d = Ra4x_Cell_Distance(c, center);
+                    if (d < best) {
+                        best = d;
+                        target = c;
+                    }
+                }
+            }
+        }
+        if (target != 0 && best > 18) {
+            int t = best - 10;
+            int sx = Cell_X(center) + (Cell_X(target) - Cell_X(center)) * t / best;
+            int sy = Cell_Y(center) + (Cell_Y(target) - Cell_Y(center)) * t / best;
+            stage = Map.Nearby_Location(XY_Cell(sx, sy), SPEED_TRACK);
         }
     }
+
+    g.Count = 0;
+    for (int k = 0; k < 3; k++) {
+        int count = k == 0 ? Units.Count() : (k == 1 ? Infantry.Count() : Vessels.Count());
+        for (int i = 0; i < count; i++) {
+            FootClass* f = k == 0 ? (FootClass*)Units.Ptr(i)
+                                  : (k == 1 ? (FootClass*)Infantry.Ptr(i) : (FootClass*)Vessels.Ptr(i));
+            if (!Ra4x_Idle_Attacker(house, f)) {
+                continue;
+            }
+            if (stage != 0 && k < 2 && g.Count < (int)ARRAY_SIZE(g.Member)) {
+                f->Assign_Target(TARGET_NONE);
+                f->Assign_Destination(::As_Target(stage));
+                f->Assign_Mission(MISSION_MOVE);
+                g.Member[g.Count++] = f;
+            } else {
+                Ra4x_Hunt(f);
+            }
+        }
+    }
+    if (g.Count > 0) {
+        g.Start = Frame == 0 ? 1 : Frame;
+        g.Stage = stage;
+        g.Deadline = Frame + TICKS_PER_SECOND * 35;
+        return (TICKS_PER_SECOND * 2);
+    }
+
     for (int i = 0; i < Aircraft.Count(); i++) {
         AircraftClass* a = Aircraft.Ptr(i);
         if (a != NULL && a->IsActive && !a->IsInLimbo && a->House == house && a->PurchasePrice > 0
@@ -1301,9 +1583,10 @@ static int Ra4x_Smart_Attack(HouseClass* house, bool& launched)
             a->Assign_Mission(MISSION_HUNT);
         }
     }
-    Ra4x_AI_Waves[house->Class->House]++;
+    Ra4x_AI_Waves[id]++;
+    Ra4x_Last_Wave[id] = Frame;
     launched = true;
-    return (Random_Pick(TICKS_PER_SECOND * 15, TICKS_PER_SECOND * 30));
+    return (Random_Pick(TICKS_PER_SECOND * 5, TICKS_PER_SECOND * 10));
 }
 
 /*
@@ -4285,6 +4568,9 @@ TechnoTypeClass const* HouseClass::Suggest_New_Object(RTTIType objecttype, bool 
     case RTTI_BUILDING:
     case RTTI_BUILDINGTYPE:
         if (BuildStructure != STRUCT_NONE) {
+            if (Ra4x_Tanks_First(this, BuildStructure)) {
+                return (NULL);
+            }
             return (&BuildingTypeClass::As_Reference(BuildStructure));
         }
         return (NULL);
@@ -6564,7 +6850,7 @@ int HouseClass::AI_Building(void)
         **	will be sufficient money to train troopers.
         */
         current = BQuantity[STRUCT_BARRACKS] + BQuantity[STRUCT_TENT];
-        if (current < Round_Up(Rule.BarracksRatio * fixed(CurBuildings)) && current < (unsigned)(Rule.BarracksLimit + ra4x_more)
+        if (current < Round_Up(Rule.BarracksRatio * fixed(CurBuildings)) && current < (unsigned)(ra4x ? 1 : Rule.BarracksLimit)
             && (money > 300 || hasincome)) {
             b = &BuildingTypeClass::As_Reference(STRUCT_BARRACKS);
             if (Ra4x_AI_Can_Build(this, b) && (b->Cost_Of() < money || hasincome)) {
@@ -6616,13 +6902,22 @@ int HouseClass::AI_Building(void)
         **	be sufficient money to build vehicles.
         */
         current = BQuantity[STRUCT_WEAP];
-        if (current < Round_Up(Rule.WarRatio * fixed(CurBuildings)) && current < (unsigned)(Rule.WarLimit + ra4x_more)
+        /*
+        **	Custom build: the smart AI's army is tanks, and every extra war factory makes them faster
+        **	(build time is divided by the number of factories). It wants two war factories as soon as it
+        **	has income, a third with three refineries and a fourth when it is rich, and builds them
+        **	ahead of other structures once two refineries and two harvesters keep the money coming.
+        */
+        unsigned ra4x_weap = (unsigned)min(4, 2 + Ra4x_Placed(this, STRUCT_REFINERY) / 3 + (money > 4000 ? 1 : 0));
+        if ((ra4x ? current < ra4x_weap
+                  : current < Round_Up(Rule.WarRatio * fixed(CurBuildings)) && current < (unsigned)Rule.WarLimit)
             && (money > 2000 || hasincome)) {
             b = &BuildingTypeClass::As_Reference(STRUCT_WEAP);
             if (Ra4x_AI_Can_Build(this, b) && (b->Cost_Of() < money || hasincome)) {
                 choiceptr = BuildChoice.Alloc();
                 if (choiceptr != NULL) {
-                    *choiceptr = BuildChoiceClass(current > 0 ? URGENCY_LOW : URGENCY_MEDIUM, b->Type);
+                    bool ra4x_rush = ra4x && (current == 0 || (Ra4x_Placed(this, STRUCT_REFINERY) >= 2 && UQuantity[UNIT_HARVESTER] >= 2));
+                    *choiceptr = BuildChoiceClass(ra4x_rush ? URGENCY_HIGH : (current > 0 ? URGENCY_LOW : URGENCY_MEDIUM), b->Type);
                 }
             }
         }
@@ -6864,7 +7159,7 @@ int HouseClass::AI_Unit(void)
     */
     bool ra4x = Ra4x_Smart_AI(this);
     if (Ra4x_AI_IQ(this) >= Rule.IQHarvester && !IsTiberiumShort && !IsHuman
-        && (ra4x ? (min(Ra4x_Placed(this, STRUCT_REFINERY) * 2, 10) > (int)UQuantity[UNIT_HARVESTER])
+        && (ra4x ? (min(Ra4x_Placed(this, STRUCT_REFINERY) * 2, 14) > (int)UQuantity[UNIT_HARVESTER])
                  : (BQuantity[STRUCT_REFINERY] > UQuantity[UNIT_HARVESTER] && Difficulty != DIFF_HARD))) {
         if (UnitTypeClass::As_Reference(UNIT_HARVESTER).Level <= (unsigned)Control.TechLevel) {
             BuildUnit = UNIT_HARVESTER;
@@ -6879,12 +7174,12 @@ int HouseClass::AI_Unit(void)
     **	The (expensive) ore scan for a reachable expansion spot runs at most every 20 seconds.
     */
     if (ra4x && BQuantity[STRUCT_CONST] > 0 && BQuantity[STRUCT_WEAP] > 0 && Ra4x_Placed(this, STRUCT_REFINERY) > 0
-        && UQuantity[UNIT_HARVESTER] > 0 && CurBuildings >= 10
-        && (int)(BQuantity[STRUCT_CONST] + UQuantity[UNIT_MCV]) < (CurBuildings >= 30 ? 3 : 2)
-        && Available_Money() >= UnitTypeClass::As_Reference(UNIT_MCV).Cost_Of() + 1000) {
+        && UQuantity[UNIT_HARVESTER] > 0 && CurBuildings >= 8
+        && (int)(BQuantity[STRUCT_CONST] + UQuantity[UNIT_MCV]) < (CurBuildings >= 35 ? 4 : (CurBuildings >= 20 ? 3 : 2))) {
         static long ra4x_next_check[HOUSE_COUNT];
         if (Frame >= ra4x_next_check[Class->House] || Frame + TICKS_PER_MINUTE < ra4x_next_check[Class->House]) {
-            ra4x_next_check[Class->House] = Frame + TICKS_PER_SECOND * 20;
+            ra4x_next_check[Class->House] = Frame + TICKS_PER_SECOND * 10;
+            Ra4x_Expansion_Wanted[Class->House] = 0;
             BuildingClass const* yard = NULL;
             for (int i = 0; i < Buildings.Count() && yard == NULL; i++) {
                 BuildingClass const* b = Buildings.Ptr(i);
@@ -6893,10 +7188,21 @@ int HouseClass::AI_Unit(void)
                 }
             }
             if (yard != NULL && Ra4x_Expansion_Cell(this, Coord_Cell(yard->Center_Coord())) != 0) {
-                BuildUnit = UNIT_MCV;
-                return (TICKS_PER_SECOND);
+                Ra4x_Expansion_Wanted[Class->House] = Frame + TICKS_PER_SECOND * 15;
             }
         }
+        /*
+        **	A good spot exists: the army keeps money back (Ra4x_Army_Reserve) until the MCV can be
+        **	started; the factory then charges the rest while it builds.
+        */
+        if (Ra4x_Expansion_Wanted[Class->House] > Frame
+            && Available_Money() >= UnitTypeClass::As_Reference(UNIT_MCV).Cost_Of() / 2) {
+            Ra4x_Expansion_Wanted[Class->House] = 0;
+            BuildUnit = UNIT_MCV;
+            return (TICKS_PER_SECOND);
+        }
+    } else if (ra4x) {
+        Ra4x_Expansion_Wanted[Class->House] = 0;
     }
 
     /*
@@ -7005,7 +7311,7 @@ int HouseClass::AI_Unit(void)
             if (Ra4x_AI_Can_Build(this, utype) && utype->Type != UNIT_HARVESTER
                 && (!ra4x || utype->Cost_Of() <= budget)) {
                 if (utype->PrimaryWeapon != NULL) {
-                    counter[index] = 20;
+                    counter[index] = ra4x ? Ra4x_Vehicle_Weight(utype) : 20;
                 } else {
                     counter[index] = ra4x ? 0 : 1;
                 }
@@ -7166,6 +7472,22 @@ int HouseClass::AI_Infantry(void)
         return (TICKS_PER_SECOND);
     bool ra4x = Ra4x_Smart_AI(this);
     int budget = Available_Money() - Ra4x_Army_Reserve(this, UQuantity[UNIT_HARVESTER]);
+
+    /*
+    **	Custom build: once the smart AI has a war factory its army is tanks. Infantry stays a minority
+    **	(mission teams may fill up to as many soldiers as vehicles, extra soldiers up to half), and
+    **	soldiers are only bought with money left over after a tank's worth is kept back.
+    */
+    int ra4x_veh = 0;
+    int ra4x_inf = 0;
+    bool ra4x_tanks = ra4x && BQuantity[STRUCT_WEAP] > 0;
+    if (ra4x_tanks) {
+        Ra4x_Army_Count(this, ra4x_veh, ra4x_inf);
+        budget -= 800;
+        if (ra4x_inf >= max(10, ra4x_veh)) {
+            return (TICKS_PER_SECOND);
+        }
+    }
     if (ra4x && (budget <= 0 || Infantry.Count() >= Rule.InfantryMax - 100))
         return (TICKS_PER_SECOND); // (also keeps 100 free infantry slots for the player and scripts)
 
@@ -7263,7 +7585,7 @@ int HouseClass::AI_Infantry(void)
     **	Custom build: the smart campaign AI fills the mission's teams first (picked above) and only then
     **	trains extra infantry of its own side for its attack waves.
     */
-    if (IsBaseBuilding && (!ra4x || BuildInfantry == INFANTRY_NONE)) {
+    if (IsBaseBuilding && (!ra4x || BuildInfantry == INFANTRY_NONE) && !(ra4x_tanks && ra4x_inf >= max(6, ra4x_veh / 2))) {
         HouseClass const* enemy = NULL;
         if (Enemy != HOUSE_NONE) {
             enemy = HouseClass::As_Pointer(Enemy);
