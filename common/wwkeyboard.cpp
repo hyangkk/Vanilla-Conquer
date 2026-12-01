@@ -239,6 +239,25 @@ bool WWKeyboardClass::Put_Key_Message(unsigned short vk_key, bool release)
     return (Put(vk_key));
 }
 
+/*
+**	Custom build: when the window loses focus (Cmd+Tab and the like), the matching key-up and button-up
+**	events never reach the game. Queue a release for everything still held so modifiers, mouse buttons and
+**	"sticky" buttons (sell, repair, sidebar scroll) do not stay pressed and swallow the next click.
+*/
+void WWKeyboardClass::Release_Held(int x, int y)
+{
+    for (int key = 1; key < 512; ++key) {
+        if (!Down((unsigned short)key)) {
+            continue;
+        }
+        if (Is_Mouse_Key((unsigned short)key)) {
+            Put_Mouse_Message((unsigned short)key, x, y, true);
+        } else {
+            Put_Key_Message((unsigned short)key, true);
+        }
+    }
+}
+
 /***********************************************************************************************
  * WWKeyboardClass::Put_Mouse_Message -- Stores a mouse type message into the keyboard buffer. *
  *                                                                                             *

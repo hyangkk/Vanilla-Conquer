@@ -289,7 +289,12 @@ void TabClass::Set_Active(int select)
         break;
 
     case 1:
-        Map.SidebarClass::Activate(-1);
+        /*
+        **	Custom build: the sidebar stays on (see SidebarClass::AI), so its tab no longer hides it.
+        */
+        if (Debug_Map) {
+            Map.SidebarClass::Activate(-1);
+        }
         break;
 
     default:

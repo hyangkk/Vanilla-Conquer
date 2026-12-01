@@ -92,9 +92,12 @@ void WWKeyboardClassSDL2::Fill_Buffer_From_System(void)
                 break;
             case SDL_WINDOWEVENT_HIDDEN:
             case SDL_WINDOWEVENT_MINIMIZED:
-            case SDL_WINDOWEVENT_FOCUS_LOST:
+            case SDL_WINDOWEVENT_FOCUS_LOST: {
+                int mx, my;
+                Get_Video_Mouse(mx, my);
+                Release_Held(mx, my);
                 Focus_Loss();
-                break;
+            } break;
             }
             break;
         case SDL_MOUSEWHEEL:

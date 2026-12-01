@@ -958,14 +958,11 @@ void SidebarClass::AI(KeyNumType& input, int x, int y)
     }
 
     /*
-    **	Toggle the sidebar in and out with the <TAB> key.
+    **	Custom build: the wide production sidebar is always on. The original <TAB> toggle hid it whenever a
+    **	Tab reached the game, e.g. from Cmd+Tab when switching apps, and the hidden strips ignored every click.
     */
-    if (Options.ToggleSidebar) {
-        if (input == KN_TAB) {
-            Activate(-1);
-        }
-    } else if (!Debug_Map) {
-        Activate(1); // Force the sidebar always on in Win95 mode
+    if (!Debug_Map) {
+        Activate(1);
     }
 
     if (!Debug_Map) {

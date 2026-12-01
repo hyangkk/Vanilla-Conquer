@@ -893,6 +893,7 @@ public:
 protected:
     bool Is_Buffer_Full(void) const;
     bool Put_Key_Message(unsigned short vk_key, bool release = false);
+    void Release_Held(int x, int y);
     bool Put_Mouse_Message(unsigned short vk_key, int x, int y, bool release = false);
 
 private:
