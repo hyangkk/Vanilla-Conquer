@@ -557,9 +557,17 @@ HouseClass::HouseClass(HousesType house)
 */
 bool Campaign_All_Tech(const HouseClass* house)
 {
-    return house && CampaignTech::Enabled(Settings.Options.CampaignAllTech, GameToPlay == GAME_NORMAL,
-        house == PlayerPtr, house->IsHuman,
-        house->Class->House == HOUSE_GOOD || house->Class->House == HOUSE_BAD);
+    /*
+    **	Custom build: skirmish gets the same player rules as the campaign. The skirmish player's house is a
+    **	multiplayer slot (Multi1..6) that acts like GDI or Nod.
+    */
+    return house
+           && CampaignTech::Enabled(Settings.Options.CampaignAllTech,
+                                    GameToPlay == GAME_NORMAL || GameToPlay == GAME_SKIRMISH,
+                                    house == PlayerPtr,
+                                    house->IsHuman,
+                                    house->Class->House == HOUSE_GOOD || house->Class->House == HOUSE_BAD
+                                        || house->ActLike == HOUSE_GOOD || house->ActLike == HOUSE_BAD);
 }
 
 bool Campaign_All_Tech_Type(const TechnoTypeClass* type, const HouseClass* house)
