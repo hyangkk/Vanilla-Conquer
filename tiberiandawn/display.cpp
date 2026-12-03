@@ -865,6 +865,40 @@ bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const* object)
  *   06/07/1994 JLB : Handles concrete check.                                                  *
  *   10/11/1994 BWG : Added IsProximate check for ore refineries                               *
  *=============================================================================================*/
+static bool Tib4x_Own_Unit_Near(HouseClass const* owner, short const* list, CELL trycell, int radius)
+{
+    /*
+    **	Custom build: true when one of the house's own active mobile units stands within radius
+    **	cells (square distance) of any footprint cell.
+    */
+    auto near = [&](ObjectClass const* object) {
+        CELL at = Coord_Cell(object->Center_Coord());
+        for (short const* ptr = list; *ptr != REFRESH_EOL; ptr++) {
+            CELL cell = trycell + *ptr;
+            if (ABS(Cell_X(cell) - Cell_X(at)) <= radius && ABS(Cell_Y(cell) - Cell_Y(at)) <= radius) {
+                return true;
+            }
+        }
+        return false;
+    };
+    auto usable = [&](TechnoClass const* object) {
+        return object && object->IsActive && !object->IsInLimbo && object->Strength > 0 && object->House == owner;
+    };
+    for (int i = 0; i < Units.Count(); i++) {
+        if (usable(Units.Ptr(i)) && near(Units.Ptr(i)))
+            return true;
+    }
+    for (int i = 0; i < Infantry.Count(); i++) {
+        if (usable(Infantry.Ptr(i)) && near(Infantry.Ptr(i)))
+            return true;
+    }
+    for (int i = 0; i < Aircraft.Count(); i++) {
+        if (usable(Aircraft.Ptr(i)) && near(Aircraft.Ptr(i)))
+            return true;
+    }
+    return false;
+}
+
 bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const* object,
                                           HousesType house,
                                           short const* list,
@@ -932,37 +966,17 @@ bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const* object,
                 if (base && base->What_Am_I() == RTTI_BUILDING && base->House->Class->House == house) {
                     return (true);
                 }
-
-                /*
-                **	Custom build: with all-tech, the campaign player may also build next to its own
-                **	ground units, so a base can be started (or restarted) without a construction yard.
-                */
-                if (base && (base->What_Am_I() == RTTI_UNIT || base->What_Am_I() == RTTI_INFANTRY)
-                    && base->House->Class->House == house && Campaign_All_Tech(base->House)) {
-                    return (true);
-                }
             }
         }
     }
 
     /*
-    **	Custom build: own helicopters (flying or landed) also allow building within the same
-    **	radius. Aircraft are not listed in the cells they fly over, so scan them directly.
+    **	Custom build: a human player may also build within the same radius of any of its own
+    **	units: vehicles, infantry and aircraft (flying or landed), moving or standing. Objects
+    **	are found by their own position, so units between cells or in infantry sub-cells count.
     */
-    if (owner && Campaign_All_Tech(owner)) {
-        for (int i = 0; i < Aircraft.Count(); i++) {
-            AircraftClass* air = Aircraft.Ptr(i);
-            if (!air || !air->IsActive || air->IsInLimbo || air->House != owner || air->Class->IsFixedWing) {
-                continue;
-            }
-            CELL acell = Coord_Cell(air->Center_Coord());
-            for (ptr = list; *ptr != REFRESH_EOL; ptr++) {
-                CELL cell = trycell + *ptr;
-                if (ABS(Cell_X(cell) - Cell_X(acell)) <= radius && ABS(Cell_Y(cell) - Cell_Y(acell)) <= radius) {
-                    return (true);
-                }
-            }
-        }
+    if (owner && owner->IsHuman && Tib4x_Own_Unit_Near(owner, list, trycell, radius)) {
+        return (true);
     }
     return (false);
 }
