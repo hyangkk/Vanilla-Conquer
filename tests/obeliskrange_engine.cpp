@@ -70,9 +70,12 @@ bool Generate_Mission_Starts(const char* directory) {
     Check("AI-controlled player house gets no bonus",mine->Weapon_Range(0)==1920);
     Check("AI tower gets no bonus",tower->Weapon_Range(0)==1664);
     good->IsHuman=true;
+    GameToPlay=GAME_INTERNET;
+    Check("network multiplayer gets no campaign bonus",mine->Weapon_Range(0)==1920);
+    Check("network multiplayer tower gets no bonus",tower->Weapon_Range(0)==1664);
     GameToPlay=GAME_SKIRMISH;
-    Check("skirmish gets no campaign bonus",mine->Weapon_Range(0)==1920);
-    Check("skirmish tower gets no bonus",tower->Weapon_Range(0)==1664);
+    Check("skirmish Obelisk range matches the campaign",mine->Weapon_Range(0)==3840);
+    Check("skirmish tower range matches the campaign",tower->Weapon_Range(0)==4992);
     GameToPlay=GAME_NORMAL;
     good->IsHuman=false; bad->IsHuman=true; PlayerPtr=bad;
     Check("Nod owned Obelisk range = 3840",enemy->Weapon_Range(0)==3840);

@@ -13,7 +13,7 @@ const char magic[8]={'C','N','C','B','I','K','0','2'};
 }
 bool Campaign_Bike_Active(TechnoClass const* object)
 {
-    return GameToPlay==GAME_NORMAL && object && object->IsActive && !object->IsInLimbo && object->Strength>0
+    return Campaign_Rules_Game() && object && object->IsActive && !object->IsInLimbo && object->Strength>0
         && object->What_Am_I()==RTTI_UNIT && static_cast<UnitClass const*>(object)->Class->Type==UNIT_BIKE
         && object->House && object->House==PlayerPtr && object->House->IsHuman;
 }

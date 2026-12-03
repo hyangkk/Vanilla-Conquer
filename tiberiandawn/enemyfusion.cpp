@@ -23,7 +23,7 @@ const unsigned legacyMaxTier=15;
 const unsigned fusionCount=5;
 const int counterInset=6,counterWidth=130,counterHeight=24+(maxTier+1)*18;
 bool Counter_Visible(){
-    return GameActive && !ScenarioInit && GameToPlay==GAME_NORMAL && PlayerPtr && PlayerPtr->IsHuman && !Debug_Map
+    return GameActive && !ScenarioInit && Campaign_Rules_Game() && PlayerPtr && PlayerPtr->IsHuman && !Debug_Map
         && LogicPage && WindowList[WINDOW_TACTICAL][WINDOWWIDTH]>=counterWidth+2*counterInset
         && WindowList[WINDOW_TACTICAL][WINDOWHEIGHT]>=counterHeight+2*counterInset
         && WindowList[WINDOW_TACTICAL][WINDOWX]>=0 && WindowList[WINDOW_TACTICAL][WINDOWY]>=0
@@ -135,7 +135,7 @@ void Redraw(){
     lastCounts=counts;
 }
 void AI() {
-    if(!GameActive || ScenarioInit || GameToPlay!=GAME_NORMAL || !PlayerPtr || !PlayerPtr->IsHuman)return;
+    if(!GameActive || ScenarioInit || !Campaign_Rules_Game() || !PlayerPtr || !PlayerPtr->IsHuman)return;
     std::vector<TARGET> objects;
     for(int i=0;i<Units.Count();++i)objects.push_back(Units.Ptr(i)->As_Target());
     for(int i=0;i<Infantry.Count();++i)objects.push_back(Infantry.Ptr(i)->As_Target());

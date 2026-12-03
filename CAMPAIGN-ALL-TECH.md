@@ -2,7 +2,8 @@
 
 Set `CampaignAllTech=yes` in the `[Options]` section of `conquer.ini`.
 The default is off. This local campaign option applies only to the human
-GDI/Nod or Jurassic campaign player in normal single-player games, including loaded saves.
+GDI/Nod or Jurassic campaign player in normal single-player games, including loaded saves,
+and to the human player of a skirmish game (which uses the same campaign rules).
 
 All normally buildable GDI/Nod buildings, infantry, vehicles and aircraft
 ignore faction ownership, mission number, tech level and prerequisite limits.

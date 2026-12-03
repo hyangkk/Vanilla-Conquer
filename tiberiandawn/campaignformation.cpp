@@ -126,7 +126,7 @@ void Campaign_Formation_Recruit(FootClass* f,bool producedCompanion)
 }
 void Campaign_Formation_AI()
 {
-    if(GameToPlay!=GAME_NORMAL||!GameActive||ScenarioInit||!PlayerPtr||!PlayerPtr->IsHuman||PlayerWins||PlayerLoses)return;
+    if(!Campaign_Rules_Game()||!GameActive||ScenarioInit||!PlayerPtr||!PlayerPtr->IsHuman||PlayerWins||PlayerLoses)return;
     // Amortize migration of large existing armies; new factory/wave products recruit immediately.
     int budget=24;
     auto recruit=[&](FootClass* f){if(budget<=0||membership.count(f->As_Target()))return;auto before=membership.size();Campaign_Formation_Recruit(f);if(membership.size()!=before)--budget;};

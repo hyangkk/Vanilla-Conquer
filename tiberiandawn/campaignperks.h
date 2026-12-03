@@ -1,9 +1,9 @@
-// Local single-player conveniences; never apply to AI or multiplayer houses.
+// Local player conveniences for campaign and skirmish; never apply to AI or multiplayer houses.
 #ifndef CAMPAIGNPERKS_H
 #define CAMPAIGNPERKS_H
 inline bool Campaign_Local_Player(HouseClass const* house)
 {
-    return GameToPlay == GAME_NORMAL && house && house == PlayerPtr && house->IsHuman;
+    return Campaign_Rules_Game() && house && house == PlayerPtr && house->IsHuman;
 }
 inline void Apply_Campaign_Unlimited_Power(HouseClass* house)
 {

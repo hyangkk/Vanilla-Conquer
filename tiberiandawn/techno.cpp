@@ -2924,12 +2924,12 @@ int TechnoClass::Weapon_Range(int which) const
         // Campaign range bonus follows the local player's current ownership.
         if (weapon == WEAPON_OBELISK_LASER && What_Am_I() == RTTI_BUILDING
             && static_cast<BuildingClass const*>(this)->Class->Type == STRUCT_OBELISK
-            && GameToPlay == GAME_NORMAL && House && House == PlayerPtr && House->IsHuman) {
+            && Campaign_Rules_Game() && House && House == PlayerPtr && House->IsHuman) {
             return (Weapons[weapon].Range * 2);
         }
         if (weapon == WEAPON_TOW_TWO && What_Am_I() == RTTI_BUILDING
             && static_cast<BuildingClass const*>(this)->Class->Type == STRUCT_ATOWER
-            && GameToPlay == GAME_NORMAL && House && House == PlayerPtr && House->IsHuman) {
+            && Campaign_Rules_Game() && House && House == PlayerPtr && House->IsHuman) {
             return (Weapons[weapon].Range * 3);
         }
         if (weapon == WEAPON_NIKE && Campaign_SAM_Ground(this)) {

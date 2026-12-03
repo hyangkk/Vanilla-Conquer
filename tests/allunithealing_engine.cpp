@@ -42,7 +42,7 @@ static void Filters(const std::string& dir){
  Reset(dir);Frame=120;PlayerPtr->Credits=0;PlayerPtr->Tiberium=0;
  auto o=new InfantryClass(INFANTRY_E1,HOUSE_BAD);Check("place enemy control",Put(o,Center()));o->Strength=10;Campaign_Auto_Repair(o);Check("enemy healing unchanged",o->Strength==10);
  o->House=PlayerPtr;o->Strength=0;Campaign_Auto_Repair(o);Check("dead objects never resurrect",o->Strength==0);
- o->Strength=10;GameToPlay=GAME_SKIRMISH;Campaign_Auto_Repair(o);Check("multiplayer/skirmish unchanged",o->Strength==10);GameToPlay=GAME_NORMAL;
+ o->Strength=10;GameToPlay=GAME_INTERNET;Campaign_Auto_Repair(o);Check("network multiplayer unchanged",o->Strength==10);GameToPlay=GAME_SKIRMISH;Campaign_Auto_Repair(o);Check("skirmish heals like the campaign",o->Strength>10);GameToPlay=GAME_NORMAL;
  o->Strength=Campaign_Max_Health(o)-1;Campaign_Auto_Repair(o);Check("healing clamps to max HP",o->Strength==Campaign_Max_Health(o));Campaign_Auto_Repair(o);Check("full HP stays at max",o->Strength==Campaign_Max_Health(o));
 }
 bool Generate_Mission_Starts(const char* directory){ZeroMoney(directory);ActualTypes(directory);Filters(directory);std::printf("TOTAL FAILURES %d\n",failures);return failures==0;}

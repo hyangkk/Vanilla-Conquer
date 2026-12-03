@@ -422,7 +422,7 @@ bool Campaign_SAM_Chain_Impact(BulletClass* bullet,TechnoClass* target)
     auto it=samChains.find(bullet->As_Target());
     if (it==samChains.end()) return false;
     SAMChain chain=it->second;
-    if (GameToPlay!=GAME_NORMAL || *bullet!=BULLET_SAM) return false;
+    if (!Campaign_Rules_Game() || *bullet!=BULLET_SAM) return false;
     // A miss still consumes a hop and continues from the missile's position.
     // Prefer targets not yet attempted by this missile; reuse if none remain.
     TARGET attempted=(target && target->IsActive)?target->As_Target():TARGET_NONE;

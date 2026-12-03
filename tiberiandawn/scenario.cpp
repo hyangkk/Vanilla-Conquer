@@ -821,7 +821,7 @@ bool Restate_Mission(char const* name, int button1, int button2)
 void Fixup_Scenario(void)
 {
     // Reapply local defense sight to existing buildings, including native old saves.
-    if (GameToPlay == GAME_NORMAL && PlayerPtr) {
+    if (Campaign_Rules_Game() && PlayerPtr) {
         for (int i = 0; i < Buildings.Count(); ++i) {
             BuildingClass* building = Buildings.Ptr(i);
             if (building && !building->IsInLimbo && building->House == PlayerPtr

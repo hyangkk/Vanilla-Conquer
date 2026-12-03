@@ -43,7 +43,7 @@ static void SV_RangeAndScope(const std::string& dir){
  Check("own neutral and building actors do not increase troop density",Campaign_SAM_Density_Shots(sam)==1);
  sam=SV_Ready(dir,false);auto target=new AircraftClass(AIRCRAFT_ORCA,HOUSE_GOOD);Put(target,Center());target->Altitude=AircraftClass::FLIGHT_LEVEL;target->IsDiscoveredByPlayer=true;sam->Assign_Target(target->As_Target());
  auto shot=sam->TechnoClass::Fire_At(target->As_Target(),0);Check("enemy SAM range retains prior campaign setting",sam->Weapon_Range(0)==2*Weapons[WEAPON_NIKE].Range);Check("enemy SAM never gains player volley or chain",shot&&Bullets.Count()==1&&!Campaign_SAM_Chain_Impact(shot,target));
- sam=SV_Ready(dir);GameToPlay=GAME_SKIRMISH;Check("skirmish retains stock weapon range",sam->Weapon_Range(0)==Weapons[WEAPON_NIKE].Range);GameToPlay=GAME_NORMAL;
+ sam=SV_Ready(dir);GameToPlay=GAME_INTERNET;Check("network multiplayer retains stock weapon range",sam->Weapon_Range(0)==Weapons[WEAPON_NIKE].Range);GameToPlay=GAME_SKIRMISH;Check("skirmish SAM range matches the campaign",sam->Weapon_Range(0)==20*ICON_LEPTON_W);GameToPlay=GAME_NORMAL;
 }
 static void SV_Retarget(const std::string& dir){
  auto sam=SV_Ready(dir);auto center=Coord_Cell(sam->Coord);auto target=new UnitClass(UNIT_MTANK,HOUSE_BAD);

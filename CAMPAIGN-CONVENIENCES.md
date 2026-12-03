@@ -11,6 +11,9 @@ drain of all structures allowed by the building heap. The existing Power field
 is serialized normally; no save format changes are required. This replaces the
 need to produce a grenadier to obtain enough power.
 
-AI houses and multiplayer/skirmish games keep their original rules. Existing
+Skirmish games use exactly the same campaign rules: the local human player gets the
+same production catalog, placement, power, defense ranges, regeneration and
+rewards, and the computer opponents get the same campaign enemy systems.
+AI houses and network multiplayer games keep their original rules. Existing
 progress saves retain their money; the separate 50,000 opening-balance policy
 still applies only to fresh starts and frame-zero saves.

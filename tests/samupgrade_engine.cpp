@@ -61,7 +61,7 @@ bool Ground_Check(const char* directory){
   sam->House=good;target->House=bad;
   COORDINATE old=target->Coord;target->Coord=Coord_Move(sam->Fire_Coord(0),DIR_E,base*6+4*256);
   Check("beyond sixfold range is excluded",!sam->In_Range(target->As_Target(),0));target->Coord=old;
-  GameToPlay=GAME_SKIRMISH;Check("skirmish has no new perk",!Campaign_SAM_Ground(sam)&&sam->Weapon_Range(0)==base);GameToPlay=GAME_NORMAL;
+  GameToPlay=GAME_INTERNET;Check("network multiplayer has no new perk",!Campaign_SAM_Ground(sam)&&sam->Weapon_Range(0)==base);GameToPlay=GAME_NORMAL;
   good->IsHuman=false;Check("AI player slot gets no ground perk",!Campaign_SAM_Ground(sam));good->IsHuman=true;
   PlayerPtr=bad;bad->IsHuman=true;Check("Nod owned SAM gets same perk",Campaign_SAM_Ground(enemy)&&enemy->Weapon_Range(0)==base*6);bad->IsHuman=false;PlayerPtr=good;
   if(kind==0){

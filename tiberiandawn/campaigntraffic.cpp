@@ -148,7 +148,7 @@ void Campaign_Traffic_Order(FootClass* f,TARGET destination)
 }
 bool Campaign_Traffic_Wait(FootClass* f)
 {
-    if(GameToPlay!=GAME_NORMAL||!Active(f)||!MovingMission(f->Mission)||!Target_Legal(f->NavCom))return false;
+    if(!Campaign_Rules_Game()||!Active(f)||!MovingMission(f->Mission)||!Target_Legal(f->NavCom))return false;
     CELL center=Coord_Cell(f->Coord);
     // Retain intent only for a nearby friendly traffic obstruction. Permanent
     // terrain and enemy obstacles still use the native failure/attack behavior.
@@ -160,7 +160,7 @@ bool Campaign_Traffic_Wait(FootClass* f)
 }
 void Campaign_Traffic_AI()
 {
-    if(GameToPlay!=GAME_NORMAL||!GameActive||ScenarioInit||!PlayerPtr||!PlayerPtr->IsHuman)return;
+    if(!Campaign_Rules_Game()||!GameActive||ScenarioInit||!PlayerPtr||!PlayerPtr->IsHuman)return;
     std::vector<FootClass*> list;for(int i=0;i<Units.Count();++i)list.push_back(Units.Ptr(i));for(int i=0;i<Infantry.Count();++i)list.push_back(Infantry.Ptr(i));
     for(auto f:list)Recover(f);
 }

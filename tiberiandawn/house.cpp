@@ -555,9 +555,11 @@ HouseClass::HouseClass(HousesType house)
  *=============================================================================================*/
 bool Campaign_All_Tech(const HouseClass* house)
 {
-    return house && CampaignTech::Enabled(Settings.Options.CampaignAllTech, GameToPlay == GAME_NORMAL,
+    // Skirmish gives the local player the same production rules as the campaign.
+    return house && CampaignTech::Enabled(Settings.Options.CampaignAllTech, Campaign_Rules_Game(),
         house == PlayerPtr, house->IsHuman,
         house->Class->House == HOUSE_GOOD || house->Class->House == HOUSE_BAD
+            || house->ActLike == HOUSE_GOOD || house->ActLike == HOUSE_BAD
             || (Special.IsJurassic && ScenPlayer == SCEN_PLAYER_JP));
 }
 
@@ -1041,8 +1043,8 @@ void HouseClass::AI(void)
     if (GameToPlay == GAME_NORMAL) {
         Power = MAX(Power, 0);
         Drain = MAX(Drain, 0);
-        Apply_Campaign_Unlimited_Power(this);
     }
+    Apply_Campaign_Unlimited_Power(this); // Campaign and skirmish local player only.
 
     /*
     **	If the base has been alerted to the enemy and should be attacking, then

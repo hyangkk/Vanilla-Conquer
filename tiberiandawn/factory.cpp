@@ -257,7 +257,7 @@ void FactoryClass::AI(void)
 
         // Distribute one full production clock over exactly one game second.
         // Existing stage/timer fields preserve partial production across saves.
-        if (GameToPlay == GAME_NORMAL && Object && House == PlayerPtr && House->IsHuman
+        if (Campaign_Rules_Game() && Object && House == PlayerPtr && House->IsHuman
             && Object->What_Am_I() == RTTI_BUILDING) {
             auto type = static_cast<BuildingClass*>(Object)->Class->Type;
             if (type == STRUCT_OBELISK || type == STRUCT_ATOWER || type == STRUCT_SAM) {
@@ -746,7 +746,7 @@ bool FactoryClass::Completed(void)
     if (Object && Fetch_Stage() == STEP_COUNT) {
         // Award once, only after a locally produced infantry unit has entered play.
         // AI wall placement converts/deletes Object before completion. Check owner first.
-        if (House && House == PlayerPtr && House->IsHuman && GameToPlay == GAME_NORMAL
+        if (House && House == PlayerPtr && House->IsHuman && Campaign_Rules_Game()
             && Object->What_Am_I() == RTTI_INFANTRY) {
             House->Refund_Money(100000);
             if (static_cast<InfantryClass*>(Object)->Class->Type == INFANTRY_E2) {

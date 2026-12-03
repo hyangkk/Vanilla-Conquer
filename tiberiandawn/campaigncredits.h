@@ -5,7 +5,7 @@
 #include <cstdio>
 inline void Apply_Campaign_Minimum_Starting_Credits()
 {
-    if(GameToPlay!=GAME_NORMAL || !PlayerPtr || !PlayerPtr->IsHuman)return;
+    if(!Campaign_Rules_Game() || !PlayerPtr || !PlayerPtr->IsHuman)return;
     const int grant=100-PlayerPtr->Available_Money();
     if(grant<=0)return;
     PlayerPtr->Credits+=grant;

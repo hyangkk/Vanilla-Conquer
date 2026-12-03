@@ -173,7 +173,7 @@ TechnoTypeClass const* Campaign_Expansion_Suggest(HouseClass const* h,RTTIType k
 }
 int Campaign_Expansion_Exit(BuildingClass* producer,TechnoClass* product)
 {
-    if(GameToPlay!=GAME_NORMAL||!producer||!product)return -1;
+    if(!Campaign_Rules_Game()||!producer||!product)return -1;
     if(product->What_Am_I()==RTTI_BUILDING&&Campaign_Enemy_House(producer->House)){
         auto type=static_cast<BuildingClass*>(product)->Class;CELL cell=BuildingSite(producer->House,*type,producer);
         if(!cell)return 1; // Retain the paid product, retry when terrain/units change.
@@ -197,7 +197,7 @@ int Campaign_Expansion_Exit(BuildingClass* producer,TechnoClass* product)
 }
 void Campaign_Expansion_AI()
 {
-    if(GameToPlay!=GAME_NORMAL||!GameActive||ScenarioInit||!PlayerPtr||!PlayerPtr->IsHuman||PlayerWins||PlayerLoses)return;
+    if(!Campaign_Rules_Game()||!GameActive||ScenarioInit||!PlayerPtr||!PlayerPtr->IsHuman||PlayerWins||PlayerLoses)return;
     for(int i=0;i<Houses.Count();++i){auto h=Houses.Ptr(i);if(Campaign_Enemy_House(h)&&!Bases(h).empty()){h->IsStarted=true;h->IsAlerted=true;}}
     std::vector<TARGET> mcvs;for(int i=0;i<Units.Count();++i)if(*Units.Ptr(i)==UNIT_MCV)mcvs.push_back(Units.Ptr(i)->As_Target());
     for(auto id:mcvs){auto t=As_Techno(id);if(t&&t->What_Am_I()==RTTI_UNIT)Expand(static_cast<UnitClass*>(t));}
@@ -205,5 +205,5 @@ void Campaign_Expansion_AI()
 void Campaign_Expansion_Resources()
 {
     // Five times the previous four-step campaign setting. Native growth/spread rules stay intact.
-    int steps=GameToPlay==GAME_NORMAL?20:1;for(int i=0;i<steps;++i)Map.Logic();
+    int steps=Campaign_Rules_Game()?20:1;for(int i=0;i<steps;++i)Map.Logic();
 }

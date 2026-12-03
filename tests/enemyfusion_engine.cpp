@@ -49,7 +49,7 @@ static void ScopeTests(const std::string& dir) {
     EnemyFusion::AI();Check("player and neutral actors never fuse",As_Techno(own[9])&&As_Techno(neutral[9])&&EnemyFusion::Tier(As_Techno(own[0]))==0);
     Reset(dir);auto ids=Group(RTTI_UNIT,4);auto other=Spawn(RTTI_UNIT,HOUSE_BAD,1);EnemyFusion::AI();
     Check("different native unit types never mix",As_Techno(ids.back())&&EnemyFusion::Tier(other)==0);
-    Reset(dir);ids=Group(RTTI_UNIT);GameToPlay=GAME_SKIRMISH;EnemyFusion::AI();Check("skirmish is unchanged",As_Techno(ids.back())&&EnemyFusion::Tier(As_Techno(ids[0]))==0);GameToPlay=GAME_NORMAL;
+    Reset(dir);ids=Group(RTTI_UNIT);GameToPlay=GAME_INTERNET;EnemyFusion::AI();Check("network multiplayer is unchanged",As_Techno(ids.back())&&EnemyFusion::Tier(As_Techno(ids[0]))==0);GameToPlay=GAME_NORMAL;
     Reset(dir);ids=Group(RTTI_UNIT,4);auto distant=Spawn(RTTI_UNIT,HOUSE_BAD,0,XY_Cell(Cell_X(Center())+20,Cell_Y(Center())));EnemyFusion::AI();
     Check("distant fifth actor does not trigger global fusion",As_Techno(ids.back())&&EnemyFusion::Tier(distant)==0);
     Reset(dir);ids=Group(RTTI_UNIT);auto tether=As_Techno(ids.back());tether->IsTethered=true;EnemyFusion::AI();

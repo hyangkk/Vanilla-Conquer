@@ -4,7 +4,7 @@
 #include "enemyfusion.h"
 inline bool Campaign_SAM_Ground(TechnoClass const* object)
 {
-    return GameToPlay == GAME_NORMAL && object && object->What_Am_I() == RTTI_BUILDING
+    return Campaign_Rules_Game() && object && object->What_Am_I() == RTTI_BUILDING
         && object->House && object->House == PlayerPtr && object->House->IsHuman
         && static_cast<BuildingClass const*>(object)->Class->Type == STRUCT_SAM;
 }
@@ -24,7 +24,7 @@ inline bool Campaign_SAM_Target_Allowed(BuildingClass const* sam, TARGET target)
 }
 inline bool Campaign_Defense_Targets_Buildings(TechnoClass const* object)
 {
-    if (GameToPlay != GAME_NORMAL || !object || object->What_Am_I() != RTTI_BUILDING
+    if (!Campaign_Rules_Game() || !object || object->What_Am_I() != RTTI_BUILDING
         || !object->House || object->House != PlayerPtr || !object->House->IsHuman) return false;
     StructType type = static_cast<BuildingClass const*>(object)->Class->Type;
     return type == STRUCT_ATOWER || type == STRUCT_OBELISK || type == STRUCT_SAM;
@@ -49,7 +49,7 @@ bool Campaign_SAM_Volley_Save(FileClass& file);
 bool Campaign_SAM_Volley_Load(FileClass& file);
 inline bool Campaign_Player_Repair(TechnoClass const* object)
 {
-    return GameToPlay==GAME_NORMAL && object && object->House && object->House==PlayerPtr && object->House->IsHuman;
+    return Campaign_Rules_Game() && object && object->House && object->House==PlayerPtr && object->House->IsHuman;
 }
 inline bool Campaign_Player_Bike(TechnoClass const* object)
 {

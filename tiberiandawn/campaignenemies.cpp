@@ -111,7 +111,7 @@ void Campaign_Enemies_Forget(const TechnoClass* object) {
 }
 void Campaign_Enemies_Apply()
 {
-    if (GameToPlay != GAME_NORMAL || !GameActive || !PlayerPtr || !PlayerPtr->IsHuman || ScenarioInit) return;
+    if (!Campaign_Rules_Game() || !GameActive || !PlayerPtr || !PlayerPtr->IsHuman || ScenarioInit) return;
     for (int i=0;i<Houses.Count();++i) {
         auto h=Houses.Ptr(i);
         if (Campaign_Enemy_House(h) && (h->ActiveBScan&(STRUCTF_WEAP|STRUCTF_HAND|STRUCTF_BARRACKS|STRUCTF_AIRSTRIP|STRUCTF_HELIPAD))) {
@@ -188,7 +188,7 @@ bool Campaign_Enemies_Load(FileClass& file)
 
 bool Campaign_Enemy_House(HouseClass const* house)
 {
-    return GameToPlay==GAME_NORMAL && PlayerPtr && PlayerPtr->IsHuman && house && house->IsActive && !house->IsHuman
+    return Campaign_Rules_Game() && PlayerPtr && PlayerPtr->IsHuman && house && house->IsActive && !house->IsHuman
         && house!=PlayerPtr && !house->IsDefeated && house->Class->House!=HOUSE_NEUTRAL
         && !house->Is_Ally(PlayerPtr) && !PlayerPtr->Is_Ally(house);
 }

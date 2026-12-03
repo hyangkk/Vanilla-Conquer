@@ -48,7 +48,7 @@ bool Generate_Mission_Starts(const char* directory){
   source->Assign_Destination(::As_Target(XY_Cell(Map.MapCellX+30,Map.MapCellY+20)));Campaign_Enemies_Apply();Check("companion follows updated movement orders",companion->NavCom==source->NavCom);
  }
  auto fresh=new UnitClass(UNIT_LTANK,HOUSE_BAD);Check("place newly produced enemy",Place(fresh,25));Campaign_Enemies_Apply();Check("future production or reinforcement doubles",EnemyCount()==8);
- auto skirmish=new UnitClass(UNIT_LTANK,HOUSE_BAD);Check("place skirmish enemy",Place(skirmish,28));GameToPlay=GAME_SKIRMISH;Campaign_Enemies_Apply();Check("skirmish gets no additional unit",EnemyCount()==9);GameToPlay=GAME_NORMAL;Campaign_Enemies_Apply();Check("campaign resumes doubling",EnemyCount()==10);
+ auto skirmish=new UnitClass(UNIT_LTANK,HOUSE_BAD);Check("place network multiplayer enemy",Place(skirmish,28));GameToPlay=GAME_INTERNET;Campaign_Enemies_Apply();Check("network multiplayer gets no additional unit",EnemyCount()==9);GameToPlay=GAME_SKIRMISH;Campaign_Enemies_Apply();Check("skirmish doubles enemies like the campaign",EnemyCount()==10);GameToPlay=GAME_NORMAL;
  int beforeReuse=EnemyCount();TARGET oldId=fresh->As_Target();delete fresh;
  auto reused=new UnitClass(UNIT_LTANK,HOUSE_BAD);Check("native heap reuses deleted actor slot",reused->As_Target()==oldId);Check("place reused slot",Place(reused,25));Campaign_Enemies_Apply();Check("new actor in reused slot is doubled once",EnemyCount()==beforeReuse+1);
  auto before=Counts();for(int i=0;i<3;++i){Check("save progress",Save_Game((dir+"/progress.sav").c_str(),"DOUBLE ENEMY PROGRESS"));Check("reload progress",Load_Game((dir+"/progress.sav").c_str()));Check("three repeated reloads remain exactly doubled",Counts()==before);}

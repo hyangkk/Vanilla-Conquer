@@ -1744,7 +1744,7 @@ void BuildingClass::Look(bool)
     Validate();
 
     int sight = Class->SightRange;
-    if (GameToPlay == GAME_NORMAL && House && House == PlayerPtr && House->IsHuman) {
+    if (Campaign_Rules_Game() && House && House == PlayerPtr && House->IsHuman) {
         if (Class->Type == STRUCT_SAM) {
             sight *= 10;
         } else if (Class->Type == STRUCT_OBELISK || Class->Type == STRUCT_ATOWER) {

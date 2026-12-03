@@ -18,7 +18,7 @@ void Campaign_Auto_Repair(TechnoClass* object)
 }
 void Campaign_Auto_Repair_Walls()
 {
-    if(!GameActive||ScenarioInit||Frame%TICKS_PER_SECOND||GameToPlay!=GAME_NORMAL||!PlayerPtr||!PlayerPtr->IsHuman)return;
+    if(!GameActive||ScenarioInit||Frame%TICKS_PER_SECOND||!Campaign_Rules_Game()||!PlayerPtr||!PlayerPtr->IsHuman)return;
     for(int c=0;c<MAP_CELL_TOTAL;++c){
         auto& cell=Map[c];
         if(!Map.In_Radar(c)||cell.Owner!=PlayerPtr->Class->House||cell.Overlay==OVERLAY_NONE

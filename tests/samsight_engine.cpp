@@ -30,7 +30,7 @@ bool Generate_Mission_Starts(const char* directory){
  Check("twenty-nine cells away is revealed",Map[XY_Cell(Cell_X(center)+29,Cell_Y(center))].Is_Mapped(good));
  Check("thirty-four cells away stays shrouded",!Map[XY_Cell(Cell_X(center)+34,Cell_Y(center))].Is_Mapped(good));
  sam->House=bad;auto ordinary=Expected(bad,center,3);Clear();sam->Look();Check("enemy SAM retains three cell sight",Sight(bad)==ordinary);sam->House=good;
- GameToPlay=GAME_SKIRMISH;ordinary=Expected(good,center,3);Clear();sam->Look();Check("skirmish sight unchanged",Sight(good)==ordinary);GameToPlay=GAME_NORMAL;
+ GameToPlay=GAME_INTERNET;ordinary=Expected(good,center,3);Clear();sam->Look();Check("network multiplayer sight unchanged",Sight(good)==ordinary);GameToPlay=GAME_NORMAL;
  good->IsHuman=false;Clear();sam->Look();Check("AI player does not receive sight bonus",Sight(good)==ordinary);good->IsHuman=true;
  sam->House=bad;PlayerPtr=bad;bad->IsHuman=true;expected=Expected(bad,center,30);Clear();sam->Look();Check("Nod player gets thirty cells",Sight(bad)==expected);sam->House=good;PlayerPtr=good;bad->IsHuman=false;
  // Legacy radius ten uses its original hand-authored offset table, not an exact disk.

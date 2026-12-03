@@ -1108,6 +1108,12 @@ inline CELL CellClass::Cell_Number(void) const
 #endif
 #endif
 
+// Campaign rule set: missions and skirmish share the same player and enemy rules.
+inline bool Campaign_Rules_Game(void)
+{
+    return GameToPlay == GAME_NORMAL || GameToPlay == GAME_SKIRMISH;
+}
+
 void WWDOS_Shutdown(void);
 
 #endif

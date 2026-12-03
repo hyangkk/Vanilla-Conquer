@@ -50,8 +50,10 @@ bool Generate_Mission_Starts(const char* directory) {
   BuildingClass* ordinary=new BuildingClass(STRUCT_GTOWER,HOUSE_GOOD);ordinary->Coord=defense->Coord;ordinary->IsLocked=true;
   target->Coord=XY_Coord(Coord_X(defense->Coord)+2*256,Coord_Y(defense->Coord));
   Check("ordinary guard tower keeps unarmed building exclusion",!ordinary->Evaluate_Object(THREAT_BUILDINGS,1<<RTTI_BUILDING,0,target,value));
+  GameToPlay=GAME_INTERNET;
+  Check("network multiplayer keeps unarmed building exclusion",!defense->Evaluate_Object(THREAT_BUILDINGS,1<<RTTI_BUILDING,0,target,value));
   GameToPlay=GAME_SKIRMISH;
-  Check("skirmish keeps unarmed building exclusion",!defense->Evaluate_Object(THREAT_BUILDINGS,1<<RTTI_BUILDING,0,target,value));GameToPlay=GAME_NORMAL;
+  Check("skirmish defense targets buildings like the campaign",defense->Evaluate_Object(THREAT_BUILDINGS,1<<RTTI_BUILDING,0,target,value));GameToPlay=GAME_NORMAL;
   good->IsHuman=true;bad->IsHuman=true;PlayerPtr=bad;
   Check("non-player human defense keeps exclusion",!defense->Evaluate_Object(THREAT_BUILDINGS,1<<RTTI_BUILDING,0,target,value));
   defense->House=bad;target->House=good;

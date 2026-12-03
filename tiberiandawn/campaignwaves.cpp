@@ -194,7 +194,7 @@ void Campaign_Waves_Reset()
 bool Campaign_Waves_Enabled(){return enabled;}
 void Campaign_Waves_Toggle()
 {
-    if(GameToPlay!=GAME_NORMAL||!PlayerPtr||!PlayerPtr->IsHuman)return;
+    if(!Campaign_Rules_Game()||!PlayerPtr||!PlayerPtr->IsHuman)return;
     enabled=!enabled;
     // Cancel only undelivered reinforcements. Existing troops and normal production remain.
     remaining=delivered=0;faction=HOUSE_NONE;entry=0;dinosaur=-1;arrivalLand.clear();
@@ -206,7 +206,7 @@ void Campaign_Waves_Toggle()
 }
 void Campaign_Waves_AI()
 {
-    if (GameToPlay!=GAME_NORMAL || !GameActive || ScenarioInit || !PlayerPtr || !PlayerPtr->IsHuman
+    if (!Campaign_Rules_Game() || !GameActive || ScenarioInit || !PlayerPtr || !PlayerPtr->IsHuman
         || PlayerWins || PlayerLoses || PlayerPtr->IsToWin || PlayerPtr->IsToLose || PlayerPtr->IsToDie) return;
     Mobilize();
     if(!enabled)return;
