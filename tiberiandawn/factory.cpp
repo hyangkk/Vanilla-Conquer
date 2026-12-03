@@ -253,6 +253,18 @@ void FactoryClass::AI(void)
             stages = MAX(stages, 1);
         }
 
+        /*
+        **	Custom build: a human player's Obelisk finishes in exactly one game second. The whole
+        **	production clock (every step's timer) is spread evenly over one second of ticks; the
+        **	price is unchanged and partial progress survives saves through the existing fields.
+        */
+        if (Object && House->IsHuman && Object->What_Am_I() == RTTI_BUILDING
+            && *((BuildingClass*)Object) == STRUCT_OBELISK) {
+            const int total = STEP_COUNT * Fetch_Rate();
+            const int phase = Frame % TICKS_PER_SECOND;
+            stages = total * (phase + 1) / TICKS_PER_SECOND - total * phase / TICKS_PER_SECOND;
+        }
+
         for (int index = 0; index < stages; index++) {
             if (!Has_Completed() && Graphic_Logic()) {
                 IsDifferent = true;
