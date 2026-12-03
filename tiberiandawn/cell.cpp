@@ -2406,7 +2406,7 @@ bool CellClass::Goodie_Check(FootClass* object, bool check_steel)
                     ObjectClass* obj = Logic[index];
 
                     if (obj && object->Is_Techno() && object->House->Class->House == obj->Owner()) {
-                        obj->Strength = obj->Class_Of().MaxStrength;
+                        obj->Strength = obj->Max_Strength();
                     }
                 }
                 break;

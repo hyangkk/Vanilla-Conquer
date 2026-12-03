@@ -198,6 +198,7 @@ public:
     virtual short const* Occupy_List(bool placement = false) const;
     virtual short const* Overlap_List(void) const;
     virtual unsigned Health_Ratio(void) const;
+    int Max_Strength(void) const; // Custom build: per-object maximum (human Obelisks have double).
     virtual void Draw_It(int x, int y, WindowNumberType) = 0;
     virtual void Hidden(void);
     virtual void Look(bool = false);

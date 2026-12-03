@@ -1190,8 +1190,8 @@ void BuildingClass::AI(void)
                 House->Spend_Money(cost);
                 Strength += step;
 
-                if (Strength >= Class->MaxStrength) {
-                    Strength = Class->MaxStrength;
+                if (Strength >= Max_Strength()) {
+                    Strength = Max_Strength();
                     IsRepairing = false;
                 }
             } else {
@@ -1583,6 +1583,14 @@ ResultType BuildingClass::Take_Damage(int& damage, int distance, WarheadType war
         if (*this == STRUCT_SAM && Status == SAM_UNDERGROUND) {
             damage /= 2;
             damage++;
+        }
+
+        /*
+        **	Custom build: a human-owned Obelisk has double defense (takes half damage, but at
+        **	least one point). Its strength is also doubled (see ObjectClass::Max_Strength).
+        */
+        if (*this == STRUCT_OBELISK && House && House->IsHuman && damage > 0) {
+            damage = MAX(1, (damage + 1) / 2);
         }
 
         /*
@@ -1981,7 +1989,7 @@ BuildingClass::BuildingClass(StructType type, HousesType house)
     IsSecondShot = !Class->IsTwoShooter;
     IsWrenchVisible = false;
     QueueBState = BSTATE_NONE;
-    Strength = Class->MaxStrength;
+    Strength = Max_Strength();
     WhoLastHurtMe = house;
     Ammo = Class->MaxAmmo;
 
@@ -3125,7 +3133,7 @@ void BuildingClass::Repair(int control)
     */
     VocType sound = VOC_NONE;
     if (IsRepairing) {
-        if (Strength == Class->MaxStrength) {
+        if (Strength == Max_Strength()) {
             sound = VOC_SCOLD;
         } else {
             sound = VOC_BUTTON;
@@ -3432,7 +3440,7 @@ void BuildingClass::Read_INI(CCINIClass& ini)
                 if (b) {
                     if (b->Unlimbo(Cell_Coord(cell), facing)) {
                         strength = MIN(strength, 0x100);
-                        strength = Fixed_To_Cardinal(b->Class->MaxStrength, strength);
+                        strength = Fixed_To_Cardinal(b->Max_Strength(), strength);
                         b->Strength = strength;
                         b->IsALemon = false;
                         b->Trigger = TriggerClass::As_Pointer(trigname);
@@ -5328,7 +5336,7 @@ int BuildingClass::Power_Output(void) const
 {
     Validate();
     if (Class->Power) {
-        return (Fixed_To_Cardinal(Class->Power, Cardinal_To_Fixed(Class->MaxStrength, LastStrength)));
+        return (Fixed_To_Cardinal(Class->Power, Cardinal_To_Fixed(Max_Strength(), LastStrength)));
     }
     return (0);
 }

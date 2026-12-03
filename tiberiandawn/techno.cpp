@@ -1018,7 +1018,7 @@ void TechnoClass::Draw_It(int x, int y, WindowNumberType window)
     const bool show_health_bar = (Strength > 0) && !Is_Cloaked(PlayerPtr)
                                  && (Is_Selected_By_Player()
                                      || ((Special.HealthBarDisplayMode == SpecialClass::HB_DAMAGED)
-                                         && (Strength < Techno_Type_Class()->MaxStrength))
+                                         && (Strength < Max_Strength()))
                                      || (Special.HealthBarDisplayMode == SpecialClass::HB_ALWAYS));
 
     /*
@@ -2017,7 +2017,7 @@ void TechnoClass::AI(void)
     **	game second (at least 1 point), free of charge. Enemies do not.
     */
     if ((Frame % TICKS_PER_SECOND) == 0 && House && House->IsHuman && IsActive && !IsInLimbo && Strength > 0) {
-        int maximum = Class_Of().MaxStrength;
+        int maximum = Max_Strength();
         if (Strength < maximum) {
             int step = MAX(1, maximum / 50);
             Strength = MIN(maximum, Strength + step);
@@ -2976,7 +2976,7 @@ bool TechnoClass::Can_Repair(void) const
     if (What_Am_I() == RTTI_UNIT || What_Am_I() == RTTI_INFANTRY || What_Am_I() == RTTI_AIRCRAFT) {
         return (false);
     }
-    return (Techno_Type_Class()->IsRepairable && Strength != Class_Of().MaxStrength);
+    return (Techno_Type_Class()->IsRepairable && Strength != Max_Strength());
 }
 
 /***********************************************************************************************

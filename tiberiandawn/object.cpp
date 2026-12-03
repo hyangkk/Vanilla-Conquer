@@ -1389,7 +1389,7 @@ ResultType ObjectClass::Take_Damage(int& damage, int distance, WarheadType warhe
     int oldstrength = Strength;
 
     if (oldstrength && damage && !Class_Of().IsImmune) {
-        int maxstrength = Class_Of().MaxStrength;
+        int maxstrength = Max_Strength();
 
         /*
         **	Modify damage based on the warhead type and the armor of the object. This results
@@ -1715,8 +1715,24 @@ BuildingClass* ObjectClass::Who_Can_Build_Me(bool intheory, bool legal) const
 };
 unsigned ObjectClass::Health_Ratio(void) const
 {
-    return (Cardinal_To_Fixed(Class_Of().MaxStrength, Strength));
+    return (Cardinal_To_Fixed(Max_Strength(), Strength));
 };
+
+/*
+**	Custom build: the maximum strength of this particular object. A human-owned Obelisk has twice
+**	the stock strength; everything else uses its type's value.
+*/
+int ObjectClass::Max_Strength(void) const
+{
+    int maximum = Class_Of().MaxStrength;
+    if (What_Am_I() == RTTI_BUILDING && *((BuildingClass const*)this) == STRUCT_OBELISK) {
+        HouseClass const* house = ((BuildingClass const*)this)->House;
+        if (house && house->IsHuman) {
+            maximum *= 2;
+        }
+    }
+    return maximum;
+}
 int ObjectClass::Full_Name(void) const
 {
     return Class_Of().Full_Name();
