@@ -2478,12 +2478,6 @@ BulletClass* TechnoClass::Fire_At(TARGET target, int which)
     **	created.
     */
     int firepower = (weapon->Attack > 0) ? ((int)weapon->Attack * House->FirepowerBias) : 0;
-    /*
-    **	Custom build: human-owned Obelisks hit 30% weaker (their range is 50% longer).
-    */
-    if (What_Am_I() == RTTI_BUILDING && *((BuildingClass*)this) == STRUCT_OBELISK && House->IsHuman) {
-        firepower = firepower * 7 / 10;
-    }
     bullet = new BulletClass(weapon->Fires);
     if (bullet) {
         bullet->Assign_Target(target);
@@ -3025,10 +3019,10 @@ int TechnoClass::Weapon_Range(int which) const
             range *= 2;
         }
         /*
-        **	Custom build: human-owned Obelisks reach 50% farther.
+        **	Custom build: human-owned Obelisks reach twice as far (15 cells) at full damage.
         */
         if (What_Am_I() == RTTI_BUILDING && House && House->IsHuman && *((BuildingClass const*)this) == STRUCT_OBELISK) {
-            range = range * 3 / 2;
+            range *= 2;
         }
         return (range);
     }

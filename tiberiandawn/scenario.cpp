@@ -816,6 +816,17 @@ bool Restate_Mission(char const* name, int button1, int button2)
 void Fixup_Scenario(void)
 {
     /*
+    ** Custom build: reapply the doubled Obelisk sight to human Obelisks, including in old saves.
+    */
+    for (int i = 0; i < Buildings.Count(); ++i) {
+        BuildingClass* building = Buildings.Ptr(i);
+        if (building && !building->IsInLimbo && *building == STRUCT_OBELISK && building->House
+            && building->House->IsHuman) {
+            building->Look();
+        }
+    }
+
+    /*
     ** "Fraidycat" civilians avoid wandering into Tiberium for SCG08EB, since they're mission-critical.
     */
     bool is_scg08ea =

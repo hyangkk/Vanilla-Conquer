@@ -1840,7 +1840,14 @@ void BuildingClass::Look(bool)
     Validate();
 
     if (Class->SightRange) {
-        Map.Sight_From(House, Coord_Cell(Center_Coord()), Class->SightRange, false);
+        /*
+        **	Custom build: human-owned Obelisks see twice as far.
+        */
+        int sight = Class->SightRange;
+        if (*this == STRUCT_OBELISK && House && House->IsHuman) {
+            sight *= 2;
+        }
+        Map.Sight_From(House, Coord_Cell(Center_Coord()), sight, false);
     }
 
 #if (0)
