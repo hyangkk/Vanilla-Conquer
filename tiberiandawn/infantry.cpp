@@ -878,6 +878,13 @@ void InfantryClass::Look(bool incremental)
         // if (IsOwnedByPlayer) {			// Changed for multiple player mapping. ST - 3/6/2019 1:27PM
         if (House->IsHuman || GameToPlay != GAME_NORMAL) {
             sight = Class->SightRange;
+            /*
+            **	Custom build: the human player's commando sees twice as far, to match its doubled
+            **	rifle range (the map's sight table stops at 10 cells).
+            */
+            if (House->IsHuman && *this == INFANTRY_RAMBO) {
+                sight = MIN(sight * 2, 10);
+            }
 
             if (sight) {
                 Map.Sight_From(House,

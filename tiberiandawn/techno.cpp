@@ -3024,6 +3024,12 @@ int TechnoClass::Weapon_Range(int which) const
         if (What_Am_I() == RTTI_BUILDING && House && House->IsHuman && *((BuildingClass const*)this) == STRUCT_OBELISK) {
             range *= 2;
         }
+        /*
+        **	Custom build: the human player's commando shoots twice as far (11 cells).
+        */
+        if (What_Am_I() == RTTI_INFANTRY && House && House->IsHuman && *((InfantryClass const*)this) == INFANTRY_RAMBO) {
+            range *= 2;
+        }
         return (range);
     }
     return (0);
