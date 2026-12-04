@@ -586,6 +586,7 @@ void EventClass::Execute(void)
                     object->Clicked_As_Target((HousesType)ID);
                 }
             }
+            techno->SuspendedMission = MISSION_NONE; // Custom build: a new order cancels a paused move
             techno->Assign_Mission(Data.MegaMission.Mission);
 
             /*

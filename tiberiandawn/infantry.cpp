@@ -2555,8 +2555,9 @@ TARGET InfantryClass::Greatest_Threat(ThreatType threat) const
     **	unless specifically in hunt mode.
     */
     case WEAPON_RIFLE:
-        if (House->IsHuman && (Mission == MISSION_GUARD || Mission == MISSION_GUARD_AREA)) {
-            return (TARGET_NONE);
+        // Custom build: the player's commando auto-attacks like every other unit, vehicles included.
+        if (House->IsHuman) {
+            return (TechnoClass::Greatest_Threat(threat | THREAT_INFANTRY | THREAT_BUILDINGS | THREAT_VEHICLES));
         }
         return (TechnoClass::Greatest_Threat(threat | THREAT_INFANTRY | THREAT_BUILDINGS));
     }

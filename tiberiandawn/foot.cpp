@@ -549,15 +549,53 @@ bool FootClass::Basic_Path(void)
  * HISTORY:                                                                                    *
  *   07/18/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
+/*
+**	Custom build: the player's commando plants C4 on an enemy structure he picked on his own,
+**	exactly as a mouse click on that structure would order.
+*/
+static bool Tib4x_Commando_Sabotage(FootClass* self)
+{
+    if (!self->House->IsHuman || self->What_Am_I() != RTTI_INFANTRY || *((InfantryClass*)self) != INFANTRY_RAMBO)
+        return false;
+    TechnoClass* t = As_Techno(self->TarCom);
+    if (!t || t->What_Am_I() != RTTI_BUILDING || self->House->Is_Ally(t))
+        return false;
+    TARGET building = self->TarCom;
+    self->Assign_Target(TARGET_NONE);
+    self->Assign_Destination(building);
+    self->Assign_Mission(MISSION_SABOTAGE);
+    return true;
+}
+
 int FootClass::Mission_Move(void)
 {
     if (!Target_Legal(NavCom) && !IsDriving && MissionQueue == MISSION_NONE) {
         Enter_Idle_Mode();
     }
-    if (!Target_Legal(TarCom) && !House->IsHuman) {
+    /*
+    **	Custom build: the player's units also pick enemies in range while moving, like the
+    **	computer's do, and keep driving (turreted units shoot on the move).
+    */
+    if (!Target_Legal(TarCom) || (House->IsHuman && !In_Range(TarCom, 0))) {
         Target_Something_Nearby(THREAT_RANGE);
     }
-    return (TICKS_PER_SECOND + 3);
+
+    /*
+    **	Custom build: a player vehicle without a free turret (no turret, or one locked while driving
+    **	like the rocket launcher) cannot fire while driving, so it pauses the move, turns and fires,
+    **	then resumes the same move right after the shot (so it still gets where it was sent: it
+    **	stops again for the next shot once reloaded, as long as an enemy is in range).
+    */
+    if (House->IsHuman && What_Am_I() == RTTI_UNIT
+        && (!((UnitClass*)this)->Class->IsTurretEquipped || ((UnitClass*)this)->Class->IsLockTurret)
+        && Target_Legal(TarCom) && In_Range(TarCom, 0) && Target_Legal(NavCom) && Arm == 0) {
+        TARGET target = TarCom;
+        Assign_Target(TARGET_NONE); // the paused move must not be tied to this target
+        Override_Mission(MISSION_ATTACK, target, TARGET_NONE);
+        Assign_Destination(TARGET_NONE);
+        return (1);
+    }
+    return (House->IsHuman ? (TICKS_PER_SECOND / 3) : (TICKS_PER_SECOND + 3));
 }
 
 /***********************************************************************************************
@@ -606,12 +644,21 @@ int FootClass::Mission_Capture(void)
  *=============================================================================================*/
 int FootClass::Mission_Attack(void)
 {
+    /*
+    **	Custom build: an attack that only paused a player move (see Mission_Move) never chases;
+    **	right after the shot, or once the target is gone or out of range, the move continues.
+    */
+    if (House->IsHuman && SuspendedMission == MISSION_MOVE && Target_Legal(SuspendedNavCom)
+        && (!Target_Legal(TarCom) || !In_Range(TarCom, 0) || Arm > 0)) {
+        Restore_Mission();
+        return (1);
+    }
     if (Target_Legal(TarCom)) {
         Approach_Target();
     } else {
         Enter_Idle_Mode();
     }
-    return (TICKS_PER_SECOND + 2);
+    return ((House->IsHuman && SuspendedMission == MISSION_MOVE) ? 2 : (TICKS_PER_SECOND + 2));
 }
 
 /***********************************************************************************************
@@ -633,6 +680,8 @@ int FootClass::Mission_Guard(void)
 {
     if (!Target_Something_Nearby(THREAT_RANGE)) {
         Random_Animate();
+    } else if (Tib4x_Commando_Sabotage(this)) {
+        return (1);
     }
     return (TICKS_PER_SECOND + Random_Pick(0, 4));
 }
@@ -1016,8 +1065,10 @@ int FootClass::Mission_Guard_Area(void)
         Coord = As_Coord(ArchiveTarget);
         Target_Something_Nearby(THREAT_AREA);
         Coord = old;
-        if (Target_Legal(TarCom))
+        if (Target_Legal(TarCom)) {
+            Tib4x_Commando_Sabotage(this);
             return (1);
+        }
         Random_Animate();
     } else {
         Approach_Target();
@@ -1867,9 +1918,7 @@ TARGET FootClass::Greatest_Threat(ThreatType method) const
     /*
     **	If this object can cloak, then it won't select a target automatically.
     */
-    if (House->IsHuman && IsCloakable && Mission == MISSION_GUARD) {
-        return (TARGET_NONE);
-    }
+    // Custom build: the player's cloaking units (stealth tanks) auto-attack too.
 
     if (Techno_Type_Class()->Primary != WEAPON_NONE
         && BulletTypeClass::As_Reference(Weapons[Techno_Type_Class()->Primary].Fires).IsAntiAircraft) {
