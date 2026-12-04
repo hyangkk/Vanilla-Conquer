@@ -923,14 +923,14 @@ bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const* object,
     **	have been a success.
     */
     /*
-    **	Custom build: human players may place structures up to four cells away from
-    **	friendly structures (the original rule is one cell, i.e. adjacent).
+    **	Custom build: human players may place structures up to eight cells away from
+    **	friendly structures and units (the original rule is one cell, i.e. adjacent).
     **	Computer players keep the original adjacency rule.
     */
     int radius = 1;
     HouseClass const* owner = HouseClass::As_Pointer(house);
     if (owner && owner->IsHuman) {
-        radius = 4;
+        radius = 8;
     }
 
     ptr = list;
